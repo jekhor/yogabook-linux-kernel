@@ -784,6 +784,7 @@ static void bq25890_charger_external_power_changed(struct power_supply *psy)
 static int bq25890_get_chip_state(struct bq25890_device *bq,
 				  struct bq25890_state *state)
 {
+	int vbus_gd, vbus_stat, vbusv, ichgr, conv_rate;
 	int i, ret;
 
 	struct {
@@ -808,9 +809,21 @@ static int bq25890_get_chip_state(struct bq25890_device *bq,
 		*state_fields[i].data = ret;
 	}
 
-	dev_dbg(bq->dev, "S:CHG/PG/HIZ/VSYS=%d/%d/%d/%d, F:CHG/BOOST/BAT/NTC=%d/%d/%d/%d\n",
+	vbus_gd = bq25890_field_read(bq, F_VBUS_GD);
+	vbus_stat = bq25890_field_read(bq, F_VBUS_STAT);
+	vbusv = bq25890_field_read(bq, F_VBUSV);
+	ichgr = bq25890_field_read(bq, F_ICHGR);
+	conv_rate = bq25890_field_read(bq, F_CONV_RATE);
+
+	dev_dbg(bq->dev,
+		"S:CHG/PG/HIZ/VSYS=%d/%d/%d/%d, "
+		"VBUS:GD/STAT/ADC=%d/%d/%d, "
+		"ICHGR=%d CONV_RATE=%d, "
+		"F:CHG/BOOST/BAT/NTC=%d/%d/%d/%d\n",
 		state->chrg_status, state->online,
 		state->hiz, state->vsys_status,
+		vbus_gd, vbus_stat, vbusv,
+		ichgr, conv_rate,
 		state->chrg_fault, state->boost_fault,
 		state->bat_fault, state->ntc_fault);
 
