@@ -1634,18 +1634,26 @@ static void bq25890_shutdown(struct i2c_client *client)
 static int bq25890_suspend(struct device *dev)
 {
 	struct bq25890_device *bq = dev_get_drvdata(dev);
+	int ret;
+
+	dev_info(dev, "YBPM: BQ25890 suspend ENTER\n");
 
 	/*
 	 * If charger is removed, while in suspend, make sure ADC is diabled
 	 * since it consumes slightly more power.
 	 */
-	return bq25890_field_write(bq, F_CONV_RATE, 0);
+	ret = bq25890_field_write(bq, F_CONV_RATE, 0);
+
+	dev_info(dev, "YBPM: BQ25890 suspend EXIT ret=%d\n", ret);
+	return ret;
 }
 
 static int bq25890_resume(struct device *dev)
 {
 	int ret;
 	struct bq25890_device *bq = dev_get_drvdata(dev);
+
+	dev_info(dev, "YBPM: BQ25890 resume ENTER\n");
 
 	mutex_lock(&bq->lock);
 
@@ -1666,6 +1674,7 @@ static int bq25890_resume(struct device *dev)
 unlock:
 	mutex_unlock(&bq->lock);
 
+	dev_info(dev, "YBPM: BQ25890 resume EXIT ret=%d\n", ret);
 	return ret;
 }
 #endif

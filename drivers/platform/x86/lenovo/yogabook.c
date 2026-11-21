@@ -269,12 +269,21 @@ static int yogabook_suspend(struct device *dev)
 {
 	struct yogabook_data *data = dev_get_drvdata(dev);
 
+	dev_info(dev, "YBPM: YogaBook suspend ENTER\n");
+
 	set_bit(YB_SUSPENDED, &data->flags);
+
+	dev_info(dev, "YBPM: YogaBook flush_work ENTER\n");
 	flush_work(&data->work);
+	dev_info(dev, "YBPM: YogaBook flush_work EXIT\n");
 
-	if (test_bit(YB_KBD_IS_ON, &data->flags))
+	if (test_bit(YB_KBD_IS_ON, &data->flags)) {
+		dev_info(dev, "YBPM: YogaBook backlight OFF ENTER\n");
 		data->set_kbd_backlight(data, 0);
+		dev_info(dev, "YBPM: YogaBook backlight OFF EXIT\n");
+	}
 
+	dev_info(dev, "YBPM: YogaBook suspend EXIT\n");
 	return 0;
 }
 
@@ -282,14 +291,20 @@ static int yogabook_resume(struct device *dev)
 {
 	struct yogabook_data *data = dev_get_drvdata(dev);
 
-	if (test_bit(YB_KBD_IS_ON, &data->flags))
+	dev_info(dev, "YBPM: YogaBook resume ENTER\n");
+
+	if (test_bit(YB_KBD_IS_ON, &data->flags)) {
+		dev_info(dev, "YBPM: YogaBook backlight restore ENTER\n");
 		data->set_kbd_backlight(data, data->brightness);
+		dev_info(dev, "YBPM: YogaBook backlight restore EXIT\n");
+	}
 
 	clear_bit(YB_SUSPENDED, &data->flags);
 
 	/* Check for YB_TABLET_MODE changes made during suspend */
 	schedule_work(&data->work);
 
+	dev_info(dev, "YBPM: YogaBook resume EXIT\n");
 	return 0;
 }
 

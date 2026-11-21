@@ -571,9 +571,14 @@ static int drv260x_suspend(struct device *dev)
 	struct drv260x_data *haptics = dev_get_drvdata(dev);
 	int error;
 
+	dev_info(dev, "YBPM: DRV260X suspend ENTER enabled=%d\n",
+		 input_device_enabled(haptics->input_dev));
+
 	guard(mutex)(&haptics->input_dev->mutex);
 
 	if (input_device_enabled(haptics->input_dev)) {
+		dev_info(dev, "YBPM: DRV260X standby ENTER\n");
+
 		error = regmap_update_bits(haptics->regmap,
 					   DRV260X_MODE,
 					   DRV260X_STANDBY_MASK,
@@ -583,8 +588,10 @@ static int drv260x_suspend(struct device *dev)
 			return error;
 		}
 
+		dev_info(dev, "YBPM: DRV260X GPIO disable\n");
 		gpiod_set_value(haptics->enable_gpio, 0);
 
+		dev_info(dev, "YBPM: DRV260X regulator disable ENTER\n");
 		error = regulator_disable(haptics->regulator);
 		if (error) {
 			dev_err(dev, "Failed to disable regulator\n");
@@ -593,8 +600,11 @@ static int drv260x_suspend(struct device *dev)
 					   DRV260X_STANDBY_MASK, 0);
 			return error;
 		}
+
+		dev_info(dev, "YBPM: DRV260X regulator disable EXIT\n");
 	}
 
+	dev_info(dev, "YBPM: DRV260X suspend EXIT\n");
 	return 0;
 }
 
@@ -603,14 +613,21 @@ static int drv260x_resume(struct device *dev)
 	struct drv260x_data *haptics = dev_get_drvdata(dev);
 	int error;
 
+	dev_info(dev, "YBPM: DRV260X resume ENTER enabled=%d\n",
+		 input_device_enabled(haptics->input_dev));
+
 	guard(mutex)(&haptics->input_dev->mutex);
 
 	if (input_device_enabled(haptics->input_dev)) {
+		dev_info(dev, "YBPM: DRV260X regulator enable ENTER\n");
+
 		error = regulator_enable(haptics->regulator);
 		if (error) {
 			dev_err(dev, "Failed to enable regulator\n");
 			return error;
 		}
+
+		dev_info(dev, "YBPM: DRV260X regulator enable EXIT\n");
 
 		error = regmap_update_bits(haptics->regmap,
 					   DRV260X_MODE,
@@ -624,6 +641,7 @@ static int drv260x_resume(struct device *dev)
 		gpiod_set_value(haptics->enable_gpio, 1);
 	}
 
+	dev_info(dev, "YBPM: DRV260X resume EXIT\n");
 	return 0;
 }
 

@@ -336,6 +336,9 @@ static int __maybe_unused ish_suspend(struct device *device)
 	struct pci_dev *pdev = to_pci_dev(device);
 	struct ishtp_device *dev = pci_get_drvdata(pdev);
 
+	dev_info(device, "YBPM: ISH suspend ENTER flag=%d\n",
+		 dev->suspend_flag);
+
 	if (ish_should_enter_d0i3(pdev)) {
 		/*
 		 * If previous suspend hasn't been asnwered then ISH is likely
@@ -346,6 +349,7 @@ static int __maybe_unused ish_suspend(struct device *device)
 
 		dev->resume_flag = 0;
 		dev->suspend_flag = 1;
+		dev_info(device, "YBPM: ISH sending suspend notification\n");
 		ishtp_send_suspend(dev);
 
 		/* 25 ms should be enough for live ISH to flush all IPC buf */
@@ -355,12 +359,15 @@ static int __maybe_unused ish_suspend(struct device *device)
 					msecs_to_jiffies(25));
 
 		if (dev->suspend_flag) {
+			dev_info(device,
+				 "YBPM: ISH suspend ACK TIMEOUT, disabling DMA\n");
 			/*
 			 * It looks like FW halt, clear the DMA bit, and put
 			 * ISH into D3, and FW would reset on resume.
 			 */
 			ish_disable_dma(dev);
 		} else {
+			dev_info(device, "YBPM: ISH suspend ACK received\n");
 			/*
 			 * Save state so PCI core will keep the device at D0,
 			 * the ISH would enter D0i3
@@ -378,6 +385,8 @@ static int __maybe_unused ish_suspend(struct device *device)
 		ish_disable_dma(dev);
 	}
 
+	dev_info(device, "YBPM: ISH suspend EXIT flag=%d\n",
+		 dev->suspend_flag);
 	return 0;
 }
 
@@ -395,6 +404,8 @@ static int __maybe_unused ish_resume(struct device *device)
 	struct pci_dev *pdev = to_pci_dev(device);
 	struct ishtp_device *dev = pci_get_drvdata(pdev);
 
+	dev_info(device, "YBPM: ISH resume ENTER\n");
+
 	ish_resume_device = device;
 	dev->resume_flag = 1;
 
@@ -404,6 +415,7 @@ static int __maybe_unused ish_resume(struct device *device)
 
 	queue_work(dev->unbound_wq, &resume_work);
 
+	dev_info(device, "YBPM: ISH resume EXIT work queued\n");
 	return 0;
 }
 
