@@ -1100,8 +1100,35 @@ static void bq25890_pump_express_work(struct work_struct *data)
 					   PUMP_EXPRESS_RETRY_DELAY);
 		} else {
 			dev_warn(bq->dev,
-				 "Input remained unstable, giving up hi-voltage negotiation\n");
+				 "Input remained unstable, falling back to normal charging\n");
+
+			/*
+			 * Leave Pump Express disabled and restore normal charging.
+			 * Cable replug may leave the BQ25892 without a valid
+			 * power-good state even though the external power-supply
+			 * has already detected a DCP source.
+			 */
+			bq25890_field_write(bq, F_PUMPX_EN, 0);
+
+			ret = bq25890_field_write(bq, F_CHG_CFG, 1);
+			if (ret < 0)
+				dev_err(bq->dev,
+					"Failed to restore normal charging: %d\n",
+					ret);
+
+			/*
+			 * F_FORCE_DPM is REG02 bit 1, the FORCE_DPDM control.
+			 * Restart input-source detection so that PG_STAT,
+			 * VBUS_STAT and the input limits can be refreshed.
+			 */
+			ret = bq25890_field_write(bq, F_FORCE_DPM, 1);
+			if (ret < 0)
+				dev_err(bq->dev,
+					"Failed to restart input detection: %d\n",
+					ret);
+
 			bq->pump_express_retries = 0;
+			power_supply_changed(bq->charger);
 		}
 		return;
 	}
