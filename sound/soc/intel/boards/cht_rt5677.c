@@ -620,6 +620,10 @@ static int snd_cht_rt5677_probe(struct platform_device *pdev)
 
 	sof_parent = snd_soc_acpi_sof_parent(dev);
 
+	/* SST suspends this card from sst-mfld-platform .prepare. */
+	if (sof_parent)
+		pdev->dev.driver->pm = &snd_soc_pm_ops;
+
 	if (sof_parent) {
 		card->name = SOF_CARD_NAME;
 		card->driver_name = SOF_DRIVER_NAME;
@@ -642,7 +646,6 @@ out_put_codec:
 static struct platform_driver snd_cht_rt5677_driver = {
 	.driver = {
 		.name = "cht-rt5677",
-		.pm = &snd_soc_pm_ops,
 	},
 	.probe = snd_cht_rt5677_probe,
 };
