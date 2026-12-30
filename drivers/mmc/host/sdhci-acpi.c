@@ -760,6 +760,19 @@ static const struct dmi_system_id sdhci_acpi_quirks[] = {
 	},
 	{
 		/*
+		 * Lenovo Yoga Book YB1-X90F microSD slot has an active-high
+		 * card-detect GPIO and no write-protect switch.
+		 */
+		.matches = {
+			DMI_MATCH(DMI_SYS_VENDOR, "Intel Corporation"),
+			DMI_MATCH(DMI_PRODUCT_NAME, "CHERRYVIEW D1 PLATFORM"),
+			DMI_MATCH(DMI_PRODUCT_VERSION, "YETI-11"),
+		},
+		.driver_data = (void *)(DMI_QUIRK_SD_NO_WRITE_PROTECT |
+					DMI_QUIRK_SD_CD_ACTIVE_HIGH),
+	},
+	{
+		/*
 		 * Lenovo Yoga Tablet 2 Pro 1380F/L (13" Android version) this
 		 * has broken WP reporting and an inverted CD signal.
 		 * Note this has more or less the same BIOS as the Lenovo Yoga
